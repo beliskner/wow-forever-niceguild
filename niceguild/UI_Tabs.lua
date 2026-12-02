@@ -4,7 +4,8 @@ local TAB_COUNT = ns.MESSAGE_TAB_COUNT
 local TABS_PER_ROW = 10
 local TAB_ROW_HEIGHT = 22
 local EXTRA_TAB_HEIGHT = (math.ceil(TAB_COUNT / TABS_PER_ROW) - 1) * TAB_ROW_HEIGHT
-local BOX_HEIGHT = 60
+local EDITOR_HEIGHT = 50
+local PREVIEW_HEIGHT = 44
 -- Full editor/preview width: the dialog is 580 wide, the section panel leaves a
 -- 14px margin on each side, and this container insets 10px more on each side.
 local FULL_WIDTH = 580 - 14 * 2 - 10 * 2
@@ -28,18 +29,18 @@ end
 
 local function CreateEditor(parent)
     if type(ns.CreateMultilineMacroBox) == "function" then
-        return ns.CreateMultilineMacroBox(parent, FULL_WIDTH, BOX_HEIGHT)
+        return ns.CreateMultilineMacroBox(parent, FULL_WIDTH, EDITOR_HEIGHT)
     end
-    local editBox = ns.CreateStyledEditBox(parent, FULL_WIDTH, BOX_HEIGHT)
+    local editBox = ns.CreateStyledEditBox(parent, FULL_WIDTH, EDITOR_HEIGHT)
     return editBox, editBox
 end
 
 local function CreatePreview(parent)
     if type(ns.CreateContainedPreviewBox) == "function" then
-        return ns.CreateContainedPreviewBox(parent, FULL_WIDTH, BOX_HEIGHT)
+        return ns.CreateContainedPreviewBox(parent, FULL_WIDTH, PREVIEW_HEIGHT)
     end
     local container = CreateFrame("Frame", nil, parent)
-    container:SetSize(FULL_WIDTH, BOX_HEIGHT)
+    container:SetSize(FULL_WIDTH, PREVIEW_HEIGHT)
     local text = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     return container, text
 end
@@ -133,16 +134,12 @@ function ns.BuildTabSection(parent, sectionKind)
     countText:SetPoint("TOPLEFT", editorContainer, "BOTTOMLEFT", 2, -5)
     container.countText = countText
 
-    local warnText = container:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    warnText:SetPoint("TOPLEFT", countText, "BOTTOMLEFT", 0, -2)
-    container.warnText = warnText
-
     local previewLabel = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    previewLabel:SetPoint("TOPLEFT", warnText, "BOTTOMLEFT", 0, -12)
+    previewLabel:SetPoint("TOPLEFT", countText, "BOTTOMLEFT", 0, -6)
     previewLabel:SetText("|cff7fb3e6Live Preview (read-only):|r")
 
     local previewBox, previewText = CreatePreview(container)
-    previewBox:SetPoint("TOPLEFT", previewLabel, "BOTTOMLEFT", 0, -3)
+    previewBox:SetPoint("TOPLEFT", previewLabel, "BOTTOMLEFT", 0, -2)
     container.previewBox = previewBox
     container.previewText = previewText
     container.previewLabel = previewText
@@ -152,11 +149,9 @@ function ns.BuildTabSection(parent, sectionKind)
         local potential = type(ns.GetPotentialLength) == "function" and ns.GetPotentialLength(rawTemplate, sectionKind) or #rawTemplate
         local maxChars = ns.MAX_CHAT_CHARACTERS or 255
         if potential > maxChars then
-            self.countText:SetText("|cffff4444Potential characters: " .. potential .. " / " .. maxChars .. "|r")
-            self.warnText:SetText("|cffff4444Warning: exceeds the chat limit and will not be selected.|r")
+            self.countText:SetText("|cffff4444Potential characters: " .. potential .. " / " .. maxChars .. " — exceeds the chat limit and will not be selected.|r")
         else
             self.countText:SetText("|cff9fd49fPotential characters: " .. potential .. " / " .. maxChars .. "|r")
-            self.warnText:SetText("|cff888888Whitespace-only tabs are ignored even when enabled.|r")
         end
 
         local info = GetSelfInfo()

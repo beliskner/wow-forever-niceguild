@@ -67,7 +67,7 @@ local function BuildConfigFrame()
     end
 
     local f = CreateFrame("Frame", "NiceGuildConfigFrame", UIParent, "BackdropTemplate")
-    f:SetSize(580, 600)
+    f:SetSize(580, 540)
     f:SetFrameStrata("DIALOG")
     f:SetMovable(true)
     f:EnableMouse(true)
@@ -152,7 +152,7 @@ local function BuildConfigFrame()
         tab:SetScript("OnClick", function() SelectSection(spec.kind) end)
         f.sectionTabs[spec.kind] = tab
 
-        local panel = ns.CreateSectionPanel(f, 490)
+        local panel = ns.CreateSectionPanel(f, 430)
         panel:SetPoint("TOPLEFT", 14, -72)
         panel:SetPoint("TOPRIGHT", -14, -72)
         local titleText = spec.label .. " (check to enable)"
@@ -164,7 +164,7 @@ local function BuildConfigFrame()
         section.masterCheck, section.panel = check, panel
         f.sections[spec.kind] = section
         local sec3 = CreateFrame("Frame", nil, panel)
-        sec3:SetPoint("TOPLEFT", 0, -340)
+        sec3:SetPoint("TOPLEFT", 0, -280)
         sec3:SetPoint("BOTTOMRIGHT", 0, 0)
         local raidLabel = sec3:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         raidLabel:SetPoint("TOPLEFT", 10, -14)
