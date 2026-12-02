@@ -204,6 +204,15 @@ class FormatTemplateTests(unittest.TestCase):
         self.assertEqual(extract(self.ns.GetFormatTokens("level")), shared)
         self.assertEqual(extract(self.ns.GetFormatTokens("welcome")), shared)
 
+    def test_token_weights_drive_the_preview_cost(self):
+        # Class tokens reserve 7 chars; levels (and the cap countdown) reserve 2.
+        self.assertEqual(self.ns.GetPotentialLength("{{playerClass}}", "ding"), 7)
+        self.assertEqual(self.ns.GetPotentialLength("{{playerclass}}", "ding"), 7)
+        self.assertEqual(self.ns.GetPotentialLength("{{PLAYERCLASS}}", "ding"), 7)
+        self.assertEqual(self.ns.GetPotentialLength("{{newLevel}}", "ding"), 2)
+        self.assertEqual(self.ns.GetPotentialLength("{{levelsToCap}}", "ding"), 2)
+        self.assertEqual(self.ns.GetPotentialLength("{{levelsToCap}}"), 2)
+
 
 class RaidSymbolTests(unittest.TestCase):
     def setUp(self):

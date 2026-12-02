@@ -20,7 +20,7 @@ ns.FORMAT_TOKENS = {
     { tag = "{{Class}}", weight = 7, desc = "Class capitalized" },
     { tag = "{{CLASS}}", weight = 7, desc = "Class in UPPERCASE" },
     { tag = "{{lvl}}", weight = 2, desc = "Member level" },
-    { tag = "{{levelsToCap}}", weight = 3, desc = "Levels remaining until the level cap" },
+    { tag = "{{levelsToCap}}", weight = 2, desc = "Levels remaining until the level cap" },
 }
 
 local function ComputeLevelsToCap(levelValue)
@@ -39,11 +39,11 @@ local DING_TOKENS = {
     { tag = "{{playerName}}", weight = 25, desc = "Your full character name", key = "name" },
     { tag = "{{playername}}", weight = 25, desc = "Your name in lowercase", key = "name", transform = string.lower },
     { tag = "{{PLAYERNAME}}", weight = 25, desc = "Your name in uppercase", key = "name", transform = string.upper },
-    { tag = "{{playerClass}}", weight = 24, desc = "Your class", key = "class" },
-    { tag = "{{playerclass}}", weight = 24, desc = "Your class in lowercase", key = "class", transform = string.lower },
-    { tag = "{{PLAYERCLASS}}", weight = 24, desc = "Your class in uppercase", key = "class", transform = string.upper },
-    { tag = "{{newLevel}}", weight = 3, desc = "The level you just reached", key = "level" },
-    { tag = "{{levelsToCap}}", weight = 3, desc = "Levels remaining until the level cap", key = "remaining" },
+    { tag = "{{playerClass}}", weight = 7, desc = "Your class", key = "class" },
+    { tag = "{{playerclass}}", weight = 7, desc = "Your class in lowercase", key = "class", transform = string.lower },
+    { tag = "{{PLAYERCLASS}}", weight = 7, desc = "Your class in uppercase", key = "class", transform = string.upper },
+    { tag = "{{newLevel}}", weight = 2, desc = "The level you just reached", key = "level" },
+    { tag = "{{levelsToCap}}", weight = 2, desc = "Levels remaining until the level cap", key = "remaining" },
 }
 
 function ns.GetFormatTokens(kind)
@@ -61,7 +61,7 @@ function ns.GetPotentialLength(text, kind)
     local simulated = text:gsub("{{[Nn][Aa][Mm][Ee]}}", string.rep("N", 25))
     simulated = simulated:gsub("{{[Cc][Ll][Aa][Ss][Ss]}}", string.rep("C", 7))
     simulated = simulated:gsub("{{[Ll][Vv][Ll]}}", string.rep("L", 2))
-    simulated = simulated:gsub("{{[Ll][Ee][Vv][Ee][Ll][Ss][Tt][Oo][Cc][Aa][Pp]}}", string.rep("L", 3))
+    simulated = simulated:gsub("{{[Ll][Ee][Vv][Ee][Ll][Ss][Tt][Oo][Cc][Aa][Pp]}}", string.rep("L", 2))
     return #simulated
 end
 
