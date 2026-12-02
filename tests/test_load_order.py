@@ -37,7 +37,7 @@ class AddonLoadOrderTests(unittest.TestCase):
                 on_event(frame, "ADDON_LOADED", "niceguild")
 
         self.assertIsNotNone(ns.db)
-        self.assertEqual(ns.VERSION, "1.10.1")
+        self.assertEqual(ns.VERSION, "1.11.0")
         self.assertEqual(len(ns.db.congratsTabs), 50)
         self.assertEqual(len(ns.db.welcomeTabs), 50)
         ns.ToggleConfig()

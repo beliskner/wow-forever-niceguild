@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 ns.addonName = addonName
-ns.VERSION = "1.10.1"
+ns.VERSION = "1.11.0"
 
 -- Secure Print helper
 function ns.Print(...)
