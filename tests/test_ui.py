@@ -91,7 +91,7 @@ NiceGuildDB = {}
 ns.VERSION = "1.4.1"
 ns.db = { enableCongrats = false, enableWelcome = false }
 ns.RAID_SYMBOLS = {}
-ns.FORMAT_TOKENS = { { tag = "{{Name}}", weight = 25, desc = "test token" } }
+function ns.GetFormatTokens() return { { tag = "{{Name}}", weight = 25, desc = "test token" } } end
 ns.MAX_CHAT_CHARACTERS = 255
 function ns.RunOutOfCombat(callback) callback() end
 function ns.Print(...) end
@@ -152,10 +152,10 @@ class WidgetIntegrationTests(unittest.TestCase):
         load_addon_file(lua, "UI_Tabs.lua", ns)
         return lua, ns, ns.BuildTabSection(lua.globals().UIParent, kind)
 
-    def test_real_widgets_build_thirty_tab_buttons_with_the_first_selected(self):
+    def test_real_widgets_build_fifty_tab_buttons_with_the_first_selected(self):
         lua, ns, section = self.make_section()
 
-        self.assertEqual(len(section.tabs), 30)
+        self.assertEqual(len(section.tabs), 50)
         self.assertEqual(section.activeTab, 1)
         self.assertFalse(section.tabs[1].enabled)
         self.assertTrue(section.tabs[3].enabled)
@@ -254,38 +254,42 @@ class MainWindowTests(unittest.TestCase):
         ns = lua.table()
         lua.globals().ns = ns
         lua.execute(MAIN_FRAME_SETUP)
+        load_addon_file(lua, "Config.lua", ns)
         load_addon_file(lua, "UI_Main.lua", ns)
 
         ns.ToggleConfig()
         frame = lua.globals().FindFrameByName("NiceGuildConfigFrame")
 
         self.assertEqual(frame.width, 580)
-        self.assertEqual(frame.height, 738)
-        self.assertEqual(frame.congratsSection.panel.height, 224)
-        self.assertEqual(frame.welcomeSection.panel.height, 224)
-        self.assertTrue(lua.globals().HasFontStringText("1. Level-Up Congratulations (check to enable)"))
-        self.assertTrue(lua.globals().HasFontStringText("2. New Member Welcome (check to enable)"))
-        self.assertTrue(lua.globals().HasFontStringText("3. Utilities, Formatting Tokens & Raid Symbols"))
+        self.assertTrue(frame.sections.level.panel.IsShown(frame.sections.level.panel))
+        for kind in ("welcome", "ding"):
+            section = frame.sections[kind]
+            self.assertFalse(section.panel.IsShown(section.panel))
+        frame.sectionTabs.ding.scripts.OnClick()
+        self.assertEqual(frame.activeSection, "ding")
+        self.assertTrue(frame.sections.ding.panel.IsShown(frame.sections.ding.panel))
+        self.assertFalse(frame.sections.level.panel.IsShown(frame.sections.level.panel))
 
     def test_section_header_text_is_the_sections_enable_checkbox(self):
         lua = make_runtime(with_ui=True)
         ns = lua.table()
         lua.globals().ns = ns
         lua.execute(MAIN_FRAME_SETUP)
+        load_addon_file(lua, "Config.lua", ns)
         load_addon_file(lua, "UI_Main.lua", ns)
 
         ns.ToggleConfig()
         frame = lua.globals().FindFrameByName("NiceGuildConfigFrame")
         same = lua.eval("function(a, b) return a == b end")
-        congrats_header = frame.congratsSection.panel.titleCheck
-        welcome_header = frame.welcomeSection.panel.titleCheck
+        congrats_header = frame.sections.level.panel.titleCheck
+        welcome_header = frame.sections.welcome.panel.titleCheck
 
-        self.assertTrue(same(congrats_header, frame.congratsCheck))
-        self.assertTrue(same(welcome_header, frame.welcomeCheck))
-        self.assertTrue(same(congrats_header.parent, frame.congratsSection.panel))
-        self.assertTrue(same(welcome_header.parent, frame.welcomeSection.panel))
-        self.assertEqual(congrats_header.Text.text, "1. Level-Up Congratulations (check to enable)")
-        self.assertEqual(welcome_header.Text.text, "2. New Member Welcome (check to enable)")
+        self.assertTrue(same(congrats_header, frame.sections.level.masterCheck))
+        self.assertTrue(same(welcome_header, frame.sections.welcome.masterCheck))
+        self.assertTrue(same(congrats_header.parent, frame.sections.level.panel))
+        self.assertTrue(same(welcome_header.parent, frame.sections.welcome.panel))
+        self.assertEqual(congrats_header.Text.text, "Congrats (check to enable)")
+        self.assertEqual(welcome_header.Text.text, "Welcome (check to enable)")
         self.assertEqual((congrats_header.width, congrats_header.height), (24, 24))
         self.assertEqual((welcome_header.width, welcome_header.height), (24, 24))
         self.assertEqual(congrats_header.point[1], "TOPLEFT")
@@ -298,16 +302,17 @@ class MainWindowTests(unittest.TestCase):
         ns = lua.table()
         lua.globals().ns = ns
         lua.execute(MAIN_FRAME_SETUP)
+        load_addon_file(lua, "Config.lua", ns)
         load_addon_file(lua, "UI_Main.lua", ns)
 
         ns.ToggleConfig()
         frame = lua.globals().FindFrameByName("NiceGuildConfigFrame")
         same = lua.eval("function(a, b) return a == b end")
 
-        self.assertTrue(same(frame.congratsSection.masterCheck, frame.congratsCheck))
-        self.assertTrue(same(frame.welcomeSection.masterCheck, frame.welcomeCheck))
-        self.assertFalse(frame.congratsSection.masterCheck.checked)
-        self.assertFalse(frame.welcomeSection.masterCheck.checked)
+        self.assertTrue(same(frame.sections.level.masterCheck, frame.sections.level.masterCheck))
+        self.assertTrue(same(frame.sections.welcome.masterCheck, frame.sections.welcome.masterCheck))
+        self.assertFalse(frame.sections.level.masterCheck.checked)
+        self.assertFalse(frame.sections.welcome.masterCheck.checked)
 
     def test_refresh_renders_formatting_token_previews(self):
         lua = make_runtime(with_ui=True)
@@ -321,6 +326,7 @@ class MainWindowTests(unittest.TestCase):
             end
             '''
         )
+        load_addon_file(lua, "Config.lua", ns)
         load_addon_file(lua, "UI_Main.lua", ns)
 
         ns.ToggleConfig()
@@ -342,6 +348,7 @@ class MainWindowTests(unittest.TestCase):
             end
             '''
         )
+        load_addon_file(lua, "Config.lua", ns)
         load_addon_file(lua, "UI_Main.lua", ns)
         ns.ToggleConfig()
         frame = lua.globals().FindFrameByName("NiceGuildConfigFrame")

@@ -105,8 +105,8 @@ class SavedVariableTests(unittest.TestCase):
         ns.InitializeSavedVariables()
 
         self.assertEqual(lua.eval("type")(ns.db), "table")
-        self.assertEqual(len(ns.db.congratsTabs), 30)
-        self.assertEqual(len(ns.db.welcomeTabs), 30)
+        self.assertEqual(len(ns.db.congratsTabs), 50)
+        self.assertEqual(len(ns.db.welcomeTabs), 50)
 
     def test_random_selection_validates_length_with_the_real_member_name(self):
         lua, ns = self.load_config("NiceGuildDB = {}")
@@ -181,6 +181,28 @@ class FormatTemplateTests(unittest.TestCase):
         rendered = self.ns.RenderRaidSymbolsForPreview(formatted, 14)
         self.assertIn("UI-RaidTargetingIcon_1", rendered)
         self.assertNotIn("{star}", rendered)
+
+    def test_levels_to_cap_expands_in_shared_sections(self):
+        self.lua.execute("function GetMaxPlayerLevel() return 60 end")
+
+        self.assertEqual(
+            self.ns.FormatTemplate("{{lvl}} ({{levelsToCap}} to go)", "Windfury Wim", "Mage", 42),
+            "42 (18 to go)",
+        )
+        self.assertEqual(self.ns.FormatTemplate("{{levelsToCap}}", "Windfury Wim", "Mage", 60), "0")
+
+        self.lua.execute("GetMaxPlayerLevel = nil")
+        self.assertEqual(self.ns.FormatTemplate("[{{levelsToCap}}]", "Windfury Wim", "Mage", 42), "[]")
+
+    def test_shared_sections_advertise_levels_to_cap(self):
+        extract = self.lua.eval(
+            "function(t) local r = {} for i = 1, #t do r[#r + 1] = t[i].tag end return table.concat(r, '\\n') end"
+        )
+        shared = extract(self.ns.FORMAT_TOKENS)
+        self.assertIn("{{levelsToCap}}", shared)
+        self.assertNotIn("{{newLevel}}", shared)
+        self.assertEqual(extract(self.ns.GetFormatTokens("level")), shared)
+        self.assertEqual(extract(self.ns.GetFormatTokens("welcome")), shared)
 
 
 class RaidSymbolTests(unittest.TestCase):

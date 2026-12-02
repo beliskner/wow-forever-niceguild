@@ -59,7 +59,10 @@ function frame_methods:SetScrollChild(...) end
 function frame_methods:GetHeight() return self.height or 70 end
 function frame_methods:GetVerticalScroll() return self.verticalScroll or 0 end
 function frame_methods:SetVerticalScroll(value) self.verticalScroll = value end
-function frame_methods:RegisterEvent(...) end
+function frame_methods:RegisterEvent(event)
+    self.events = self.events or {}
+    self.events[event] = true
+end
 function frame_methods:StartMoving(...) self.moving = true end
 function frame_methods:StopMovingOrSizing(...) self.moving = false end
 function frame_methods:GetPoint() return "CENTER", UIParent, "CENTER", 0, 0 end

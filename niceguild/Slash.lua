@@ -19,7 +19,7 @@ SlashCmdList["NICEGUILD"] = function(msg)
     elseif cmd == "help" then
         ns.Print("Commands:")
         ns.Print("  /niceguild - Toggle configuration window")
-        ns.Print("  /niceguild test <level|welcome> - Test preview message locally")
+        ns.Print("  /niceguild test <level|welcome|ding> - Test preview message locally")
         ns.Print("  /niceguild icons - Show raid symbol reference")
         ns.Print("  /niceguild status - Check addon status and interface version")
     elseif cmd == "icons" then
@@ -36,10 +36,10 @@ SlashCmdList["NICEGUILD"] = function(msg)
         local info = ns.GetSelfInfo()
         if kind == "level" or kind == "congrats" then
             ns.TriggerGuildGreeting("level", info.name, true, nil, info.class, info.level)
-        elseif kind == "welcome" then
-            ns.TriggerGuildGreeting("welcome", info.name, true, nil, info.class, info.level)
+        elseif kind == "welcome" or kind == "ding" then
+            ns.TriggerGuildGreeting(kind, info.name, true, nil, info.class, info.level)
         else
-            ns.Print("Usage: /niceguild test level or /niceguild test welcome")
+            ns.Print("Usage: /niceguild test <level|welcome|ding>")
         end
     else
         ns.ToggleConfig()

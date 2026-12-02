@@ -20,13 +20,48 @@ ns.FORMAT_TOKENS = {
     { tag = "{{Class}}", weight = 7, desc = "Class capitalized" },
     { tag = "{{CLASS}}", weight = 7, desc = "Class in UPPERCASE" },
     { tag = "{{lvl}}", weight = 2, desc = "Member level" },
+    { tag = "{{levelsToCap}}", weight = 3, desc = "Levels remaining until the level cap" },
 }
 
-function ns.GetPotentialLength(text)
+local function ComputeLevelsToCap(levelValue)
+    local isSecret = type(ns.IsSecret) == "function" and ns.IsSecret or function() return false end
+    local level = not isSecret(levelValue) and tonumber(levelValue) or nil
+    if not level then return "" end
+    if type(GetMaxPlayerLevel) ~= "function" then return "" end
+    local ok, cap = pcall(GetMaxPlayerLevel)
+    if ok and not isSecret(cap) and type(cap) == "number" and cap > 0 then
+        return tostring(math.max(0, cap - level))
+    end
+    return ""
+end
+
+local DING_TOKENS = {
+    { tag = "{{playerName}}", weight = 25, desc = "Your full character name", key = "name" },
+    { tag = "{{playername}}", weight = 25, desc = "Your name in lowercase", key = "name", transform = string.lower },
+    { tag = "{{PLAYERNAME}}", weight = 25, desc = "Your name in uppercase", key = "name", transform = string.upper },
+    { tag = "{{playerClass}}", weight = 24, desc = "Your class", key = "class" },
+    { tag = "{{playerclass}}", weight = 24, desc = "Your class in lowercase", key = "class", transform = string.lower },
+    { tag = "{{PLAYERCLASS}}", weight = 24, desc = "Your class in uppercase", key = "class", transform = string.upper },
+    { tag = "{{newLevel}}", weight = 3, desc = "The level you just reached", key = "level" },
+    { tag = "{{levelsToCap}}", weight = 3, desc = "Levels remaining until the level cap", key = "remaining" },
+}
+
+function ns.GetFormatTokens(kind)
+    return kind == "ding" and DING_TOKENS or ns.FORMAT_TOKENS
+end
+
+function ns.GetPotentialLength(text, kind)
     if type(text) ~= "string" then return 0 end
+    if kind == "ding" then
+        for _, token in ipairs(DING_TOKENS) do
+            text = text:gsub(token.tag, string.rep("X", token.weight))
+        end
+        return #text
+    end
     local simulated = text:gsub("{{[Nn][Aa][Mm][Ee]}}", string.rep("N", 25))
     simulated = simulated:gsub("{{[Cc][Ll][Aa][Ss][Ss]}}", string.rep("C", 7))
     simulated = simulated:gsub("{{[Ll][Vv][Ll]}}", string.rep("L", 2))
+    simulated = simulated:gsub("{{[Ll][Ee][Vv][Ee][Ll][Ss][Tt][Oo][Cc][Aa][Pp]}}", string.rep("L", 3))
     return #simulated
 end
 
@@ -53,8 +88,18 @@ function ns.NormalizeRaidSymbolsForChat(text)
     return text
 end
 
-function ns.FormatTemplate(template, memberName, memberClass, memberLevel)
+function ns.FormatTemplate(template, memberName, memberClass, memberLevel, kind)
     if not template then return "" end
+    if kind == "ding" then
+        local level = not ns.IsSecret(memberLevel) and tonumber(memberLevel) or nil
+        local values = { name = memberName or "", class = memberClass or "", level = level and tostring(level) or "", remaining = ComputeLevelsToCap(memberLevel) }
+        for _, token in ipairs(DING_TOKENS) do
+            local value = values[token.key]
+            if token.transform then value = token.transform(value) end
+            template = template:gsub(token.tag, function() return value end)
+        end
+        return ns.NormalizeRaidSymbolsForChat(template)
+    end
     local formatted = template
 
     -- WoW: Forever names are "Primary Secondary"; never strip part of a name here.
@@ -78,6 +123,7 @@ function ns.FormatTemplate(template, memberName, memberClass, memberLevel)
 
     formatted = formatted:gsub("{{lvl}}", lvlStr)
     formatted = formatted:gsub("{{LVL}}", lvlStr)
+    formatted = formatted:gsub("{{levelsToCap}}", ComputeLevelsToCap(memberLevel))
 
     formatted = ns.NormalizeRaidSymbolsForChat(formatted)
     return formatted

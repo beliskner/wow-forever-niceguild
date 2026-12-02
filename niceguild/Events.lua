@@ -6,6 +6,8 @@ local seenMemberGuids = nil
 local guidByName = {}
 local nameByGuid = {}
 local rosterTicker = nil
+local lastRosterRequest
+local DING_PREFIX, DING_HINT = "NiceGuild", "ding:1"
 
 local function CleanRosterValue(value)
     if value == nil or (type(ns.IsSecret) == "function" and ns.IsSecret(value)) then
@@ -16,6 +18,11 @@ end
 
 function ns.RequestGuildRoster()
     if C_GuildInfo and type(C_GuildInfo.GuildRoster) == "function" then
+        local now = type(GetTime) == "function" and GetTime()
+        if now then
+            if lastRosterRequest and now - lastRosterRequest < 10 then return end
+            lastRosterRequest = now
+        end
         pcall(C_GuildInfo.GuildRoster)
     end
 end
@@ -145,23 +152,28 @@ function ns.SendGuildMessage(msg)
     if type(msg) ~= "string" then msg = tostring(msg) end
     if msg == "" then return end
     local safeMsg = ns.NormalizeRaidSymbolsForChat(msg)
+    if not safeMsg:match("%S") then return false end
     if string.len(safeMsg) > 255 then
         ns.Print("Error: Message exceeds 255 characters limit.")
         return
     end
 
     if C_ChatInfo and type(C_ChatInfo.SendChatMessage) == "function" then
+        if type(C_ChatInfo.InChatMessagingLockdown) == "function" and C_ChatInfo.InChatMessagingLockdown() then
+            return false
+        end
         local ok, err = pcall(C_ChatInfo.SendChatMessage, safeMsg, "GUILD")
         if not ok then
             ns.Print("Error: Could not send guild message: " .. tostring(err))
         end
+        return ok
     else
         ns.Print("Error: Guild chat API is unavailable.")
     end
 end
 
 function ns.TriggerGuildGreeting(kind, memberName, isLocalTest, templateOverride, memberClass, memberLevel)
-    if not isLocalTest and type(ns.IsSelf) == "function" and ns.IsSelf(memberName) then
+    if not isLocalTest and kind ~= "ding" and type(ns.IsSelf) == "function" and ns.IsSelf(memberName) then
         return
     end
 
@@ -178,7 +190,7 @@ function ns.TriggerGuildGreeting(kind, memberName, isLocalTest, templateOverride
         return
     end
 
-    local finalMsg = ns.FormatTemplate(template, memberName, memberClass, memberLevel)
+    local finalMsg = ns.FormatTemplate(template, memberName, memberClass, memberLevel, kind)
     if string.len(finalMsg) > 255 then
         ns.Print("Error: Generated message exceeds 255 character limit.")
         return
@@ -197,7 +209,7 @@ function ns.TriggerGuildGreeting(kind, memberName, isLocalTest, templateOverride
             ns.Print("[Test Preview] " .. display)
         end
     else
-        ns.SendGuildMessage(finalMsg)
+        return ns.SendGuildMessage(finalMsg)
     end
 end
 
@@ -205,8 +217,10 @@ eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("PLAYER_LOGIN")
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
+eventFrame:RegisterEvent("PLAYER_LEVEL_UP")
+eventFrame:RegisterEvent("CHAT_MSG_ADDON")
 
-eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
+eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2, channel, sender)
     if event == "ADDON_LOADED" and arg1 == addonName then
         local ok, err = pcall(ns.InitializeSavedVariables)
         if not ok then
@@ -219,7 +233,26 @@ eventFrame:SetScript("OnEvent", function(self, event, arg1, arg2)
             ns.ResolveSelfNameFromRoster()
         end
         if event == "PLAYER_LOGIN" then
+            if C_ChatInfo and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function" then
+                pcall(C_ChatInfo.RegisterAddonMessagePrefix, DING_PREFIX)
+            end
             ns.Print("Loaded v" .. ns.VERSION .. ". Type /niceguild to configure or /niceguild help for commands.")
+        end
+    elseif event == "PLAYER_LEVEL_UP" then
+        local level = CleanRosterValue(arg1)
+        if ns.db and ns.db.enableDing and type(level) == "number" and level > 0
+            and type(IsInGuild) == "function" and IsInGuild() then
+            local info = ns.GetSelfInfo()
+            if ns.TriggerGuildGreeting("ding", info.name, false, nil, info.class, level)
+                and C_ChatInfo and type(C_ChatInfo.SendAddonMessage) == "function" then
+                pcall(C_ChatInfo.SendAddonMessage, DING_PREFIX, DING_HINT, "GUILD")
+            end
+        end
+    elseif event == "CHAT_MSG_ADDON" then
+        if CleanRosterValue(arg1) == DING_PREFIX and CleanRosterValue(arg2) == DING_HINT
+            and CleanRosterValue(channel) == "GUILD" and type(CleanRosterValue(sender)) == "string"
+            and not ns.IsSelf(sender) then
+            ns.RequestGuildRoster()
         end
     elseif event == "GUILD_ROSTER_UPDATE" then
         if type(ns.ResolveSelfNameFromRoster) == "function" then

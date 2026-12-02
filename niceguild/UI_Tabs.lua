@@ -8,8 +8,7 @@ local BOX_WIDTH = 258
 local BOX_HEIGHT = 60
 
 local function GetTabs(sectionKind)
-    if not ns.db then return nil end
-    return (sectionKind == "level") and ns.db.congratsTabs or ns.db.welcomeTabs
+    return ns.GetMessageTabs(sectionKind)
 end
 
 local function Trim(text)
@@ -148,7 +147,7 @@ function ns.BuildTabSection(parent, sectionKind)
 
     function container:UpdatePreview()
         local rawTemplate = self.editBox:GetText() or ""
-        local potential = type(ns.GetPotentialLength) == "function" and ns.GetPotentialLength(rawTemplate) or #rawTemplate
+        local potential = type(ns.GetPotentialLength) == "function" and ns.GetPotentialLength(rawTemplate, sectionKind) or #rawTemplate
         local maxChars = ns.MAX_CHAT_CHARACTERS or 255
         if potential > maxChars then
             self.countText:SetText("|cffff4444Potential characters: " .. potential .. " / " .. maxChars .. "|r")
@@ -160,7 +159,7 @@ function ns.BuildTabSection(parent, sectionKind)
 
         local info = GetSelfInfo()
         local formatted = type(ns.FormatTemplate) == "function"
-            and ns.FormatTemplate(rawTemplate, info.name, info.class, info.level)
+            and ns.FormatTemplate(rawTemplate, info.name, info.class, info.level, sectionKind)
             or rawTemplate
         if formatted and Trim(formatted) ~= "" then
             local rendered = type(ns.RenderRaidSymbolsForPreview) == "function"

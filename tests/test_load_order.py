@@ -37,9 +37,9 @@ class AddonLoadOrderTests(unittest.TestCase):
                 on_event(frame, "ADDON_LOADED", "niceguild")
 
         self.assertIsNotNone(ns.db)
-        self.assertEqual(ns.VERSION, "1.9.0")
-        self.assertEqual(len(ns.db.congratsTabs), 30)
-        self.assertEqual(len(ns.db.welcomeTabs), 30)
+        self.assertEqual(ns.VERSION, "1.10.0")
+        self.assertEqual(len(ns.db.congratsTabs), 50)
+        self.assertEqual(len(ns.db.welcomeTabs), 50)
         ns.ToggleConfig()
         config_frame = lua.globals().FindFrameByName("NiceGuildConfigFrame")
         self.assertTrue(config_frame.IsShown(config_frame))

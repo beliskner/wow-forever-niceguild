@@ -1,6 +1,17 @@
 local addonName, ns = ...
 
-ns.MESSAGE_TAB_COUNT = 30
+ns.MESSAGE_TAB_COUNT = 50
+ns.MESSAGE_SECTIONS = {
+    { kind = "level", label = "Congrats", enabled = "enableCongrats", pool = "congratsTabs" },
+    { kind = "welcome", label = "Welcome", enabled = "enableWelcome", pool = "welcomeTabs" },
+    { kind = "ding", label = "Ding", enabled = "enableDing", pool = "dingTabs" },
+}
+
+function ns.GetMessageTabs(kind)
+    for _, section in ipairs(ns.MESSAGE_SECTIONS) do
+        if section.kind == kind then return ns.db and ns.db[section.pool] end
+    end
+end
 
 -- Default message templates and configuration schema
 local function HasUsableText(text)
@@ -46,6 +57,7 @@ function ns.InitializeSavedVariables()
 
     if type(NiceGuildDB.enableCongrats) ~= "boolean" then NiceGuildDB.enableCongrats = false end
     if type(NiceGuildDB.enableWelcome) ~= "boolean" then NiceGuildDB.enableWelcome = false end
+    if type(NiceGuildDB.enableDing) ~= "boolean" then NiceGuildDB.enableDing = false end
     -- Obsolete on WoW: Forever (no realm suffix). Drop it from existing SavedVariables.
     NiceGuildDB.useShortName = nil
     if type(NiceGuildDB.selfNameCache) ~= "table" then NiceGuildDB.selfNameCache = {} end
@@ -64,6 +76,7 @@ function ns.InitializeSavedVariables()
     )
     NiceGuildDB.congratsText = nil
     NiceGuildDB.welcomeText = nil
+    NiceGuildDB.dingTabs = NormalizeTabs(NiceGuildDB.dingTabs, nil, false, "{star} Ding! I just hit level {{newLevel}}!")
 
     ns.db = NiceGuildDB
 end
@@ -71,7 +84,7 @@ end
 -- Uniform 1/N random selection from enabled, non-whitespace tabs within 255 char limit
 function ns.PickRandomEnabledTab(kind, memberName, memberClass, memberLevel)
     if not ns.db then return nil end
-    local tabs = (kind == "level") and ns.db.congratsTabs or ns.db.welcomeTabs
+    local tabs = ns.GetMessageTabs(kind)
     if not tabs then return nil end
 
     local eligible = {}
@@ -81,8 +94,8 @@ function ns.PickRandomEnabledTab(kind, memberName, memberClass, memberLevel)
             local trimmed = tab.text:gsub("^%s+", ""):gsub("%s+$", "")
             if trimmed ~= "" then
                 local sampleName = memberName or "Adventurer"
-                local sampleFormatted = ns.FormatTemplate(trimmed, sampleName, memberClass, memberLevel)
-                if sampleFormatted and string.len(sampleFormatted) <= 255 then
+                local sampleFormatted = ns.FormatTemplate(trimmed, sampleName, memberClass, memberLevel, kind)
+                if sampleFormatted and HasUsableText(sampleFormatted) and string.len(sampleFormatted) <= 255 then
                     table.insert(eligible, trimmed)
                 end
             end
