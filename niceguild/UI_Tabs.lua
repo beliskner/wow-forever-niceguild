@@ -4,8 +4,10 @@ local TAB_COUNT = ns.MESSAGE_TAB_COUNT
 local TABS_PER_ROW = 10
 local TAB_ROW_HEIGHT = 22
 local EXTRA_TAB_HEIGHT = (math.ceil(TAB_COUNT / TABS_PER_ROW) - 1) * TAB_ROW_HEIGHT
-local BOX_WIDTH = 258
 local BOX_HEIGHT = 60
+-- Full editor/preview width: the dialog is 580 wide, the section panel leaves a
+-- 14px margin on each side, and this container insets 10px more on each side.
+local FULL_WIDTH = 580 - 14 * 2 - 10 * 2
 
 local function GetTabs(sectionKind)
     return ns.GetMessageTabs(sectionKind)
@@ -26,18 +28,18 @@ end
 
 local function CreateEditor(parent)
     if type(ns.CreateMultilineMacroBox) == "function" then
-        return ns.CreateMultilineMacroBox(parent, BOX_WIDTH, BOX_HEIGHT)
+        return ns.CreateMultilineMacroBox(parent, FULL_WIDTH, BOX_HEIGHT)
     end
-    local editBox = ns.CreateStyledEditBox(parent, BOX_WIDTH, BOX_HEIGHT)
+    local editBox = ns.CreateStyledEditBox(parent, FULL_WIDTH, BOX_HEIGHT)
     return editBox, editBox
 end
 
 local function CreatePreview(parent)
     if type(ns.CreateContainedPreviewBox) == "function" then
-        return ns.CreateContainedPreviewBox(parent, BOX_WIDTH, BOX_HEIGHT)
+        return ns.CreateContainedPreviewBox(parent, FULL_WIDTH, BOX_HEIGHT)
     end
     local container = CreateFrame("Frame", nil, parent)
-    container:SetSize(BOX_WIDTH, BOX_HEIGHT)
+    container:SetSize(FULL_WIDTH, BOX_HEIGHT)
     local text = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     return container, text
 end
@@ -104,10 +106,6 @@ function ns.BuildTabSection(parent, sectionKind)
     editLabel:SetPoint("TOPLEFT", 0, -26 - EXTRA_TAB_HEIGHT)
     editLabel:SetText("|cffccccccMessage Template (4-line macro editor):|r")
 
-    local previewLabel = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    previewLabel:SetPoint("TOPLEFT", BOX_WIDTH + 14, -26 - EXTRA_TAB_HEIGHT)
-    previewLabel:SetText("|cff7fb3e6Live Preview (read-only):|r")
-
     local editorContainer, editBox = CreateEditor(container)
     editorContainer:SetPoint("TOPLEFT", 0, -40 - EXTRA_TAB_HEIGHT)
     editBox:SetScript("OnTextChanged", function(self, userInput)
@@ -131,12 +129,6 @@ function ns.BuildTabSection(parent, sectionKind)
     container.editorContainer = editorContainer
     container.editBox = editBox
 
-    local previewBox, previewText = CreatePreview(container)
-    previewBox:SetPoint("LEFT", editorContainer, "RIGHT", 14, 0)
-    container.previewBox = previewBox
-    container.previewText = previewText
-    container.previewLabel = previewText
-
     local countText = container:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     countText:SetPoint("TOPLEFT", editorContainer, "BOTTOMLEFT", 2, -5)
     container.countText = countText
@@ -144,6 +136,16 @@ function ns.BuildTabSection(parent, sectionKind)
     local warnText = container:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     warnText:SetPoint("TOPLEFT", countText, "BOTTOMLEFT", 0, -2)
     container.warnText = warnText
+
+    local previewLabel = container:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    previewLabel:SetPoint("TOPLEFT", warnText, "BOTTOMLEFT", 0, -12)
+    previewLabel:SetText("|cff7fb3e6Live Preview (read-only):|r")
+
+    local previewBox, previewText = CreatePreview(container)
+    previewBox:SetPoint("TOPLEFT", previewLabel, "BOTTOMLEFT", 0, -3)
+    container.previewBox = previewBox
+    container.previewText = previewText
+    container.previewLabel = previewText
 
     function container:UpdatePreview()
         local rawTemplate = self.editBox:GetText() or ""

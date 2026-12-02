@@ -86,6 +86,23 @@ class MacroCapacityTests(unittest.TestCase):
                 lua.globals().draw = draw
                 self.assertEqual(ns.PickRandomEnabledTab(kind, "Tester"), expected)
 
+    def test_editor_and_preview_span_full_width_with_preview_below(self):
+        lua, ns = self.make_config(with_ui=True)
+        ns.InitializeSavedVariables()
+        lua.execute('''
+            function ns.GetSafePlayerName() return "Tester" end
+            function ns.RefreshConfigUI() end
+            function ns.SaveInputsFromUI() end
+            function ns.TriggerGuildGreeting(...) ns.triggerArgs = {...} end
+        ''')
+        load_addon_file(lua, "UI_Widgets.lua", ns)
+        load_addon_file(lua, "UI_Tabs.lua", ns)
+        section = ns.BuildTabSection(lua.globals().UIParent, "level")
+        self.assertEqual(section.editorContainer.width, 532)
+        self.assertEqual(section.previewBox.width, 532)
+        # The preview is anchored TOPLEFT (stacked below the editor), not LEFT beside it.
+        self.assertEqual(section.previewBox.point[1], "TOPLEFT")
+
     def test_all_editors_have_five_rows_of_ten_and_editable_last_slot(self):
         lua, ns = self.make_config(with_ui=True)
         ns.InitializeSavedVariables()
